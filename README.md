@@ -1,6 +1,6 @@
 # Bambu Filament Importer
 
-**Version 0.6.2 | By Zataralee**
+**Version 0.6.3 | By Zataralee**
 
 <p align="center"><img src="BFI%20Icon.png" width="240" alt="Bambu Filament Importer by Zataralee"></p>
 
@@ -41,6 +41,16 @@ BFI's online catalog currently provides 17 independently downloadable manufactur
 | HATCHBOX | 8 |
 
 Official source references and catalog policy are documented in [catalogs/README.md](catalogs/README.md). Product families are represented once; color variants are not separate presets.
+
+## Optional background protection
+
+Under **Maintenance → Background library protection**, enable **Monitor and restore in the background** to keep a BFI icon in the Windows notification area beside the clock. Monitoring is off by default. **Start the monitor when I sign in to Windows** is a separate, unchecked option; it uses the current executable location, so keep the application in a permanent folder before enabling it.
+
+The monitor checks every 15 seconds for Studio version changes and missing or changed saved system imports. It restores only after Studio and other BFI windows close and files remain stable for at least 30 seconds. Recovery merges your saved imported profiles and filament registrations, keeping new Bambu defaults, custom presets, and current filament slot order. It retains previous recovery snapshots and makes a safety backup before restoring.
+
+Closing the BFI window leaves monitoring running. Double-click its tray icon or launch BFI again to reopen the same window. The tray menu offers **Open BFI**, **Pause monitoring / Resume monitoring**, **Check now**, and **Exit BFI and stop monitoring**. Check now respects the same quiet period. Pause applies until resumed or BFI restarts. Exit stops monitoring for this session; disable the checkbox to turn it off persistently and remove its Windows startup entry. Windows may place the icon in the notification-area overflow.
+
+Edits, imports, and deletions made through BFI refresh the protected backup. Pause monitoring before intentionally changing imported profiles outside BFI. Recovery waits while you have unsaved BFI edits. If Studio files or a backup are unreadable, BFI keeps the recovery point, reports the problem, and retries after five minutes. No Windows service installation or administrator permission is required for the monitor.
 
 ## Features
 

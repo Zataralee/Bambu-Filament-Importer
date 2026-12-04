@@ -18,6 +18,8 @@ public sealed class StudioRecoveryService
     public StudioRecoveryService(WorkspaceContext workspace, Func<string?>? version = null)
     { _workspace = workspace; _version = version ?? (() => DetectVersion(workspace.Paths)); }
 
+    public string? CurrentVersion => _version();
+
     public static string? DetectVersion(BambuPaths paths)
     {
         var install = Directory.GetParent(paths.ProgramProfileRoot)?.Parent;
@@ -33,11 +35,12 @@ public sealed class StudioRecoveryService
             ?? throw new InvalidDataException("The Studio recovery record is unreadable. Existing backups have been kept.")
         : null;
 
-    public StudioRecoveryOffer? Check()
+    public StudioRecoveryOffer? Check(bool includeCatalogChanges = false)
     {
         var version = _version();
         var state = ReadState();
-        return version is not null && state is not null && version != state.StudioVersion && state.ProfileNames.Count > 0
+        return version is not null && state is not null && state.ProfileNames.Count > 0 && (version != state.StudioVersion
+                || (includeCatalogChanges && new LibraryBackupService(_workspace.Paths).HasCatalogChanges(BackupPath(state))))
             ? new StudioRecoveryOffer(state, version) : null;
     }
 

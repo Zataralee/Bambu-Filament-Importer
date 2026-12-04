@@ -794,7 +794,7 @@ static void RenderWindow(
     {
         try
         {
-            var app = new App();
+            var app = new App { LaunchWorkspaceOnStartup = false };
             app.InitializeComponent();
             ThemeService.Apply(false);
             var window = new MainWindow

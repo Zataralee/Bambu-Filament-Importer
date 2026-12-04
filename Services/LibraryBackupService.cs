@@ -110,6 +110,27 @@ public sealed class LibraryBackupService
         };
     }
 
+    public bool HasCatalogChanges(string backupPath)
+    {
+        using var archive = ZipFile.OpenRead(backupPath);
+        var manifest = ReadManifest(archive);
+        ValidateArchive(archive, manifest, verifyHashes: true);
+        var catalogPath = Path.Combine(_paths.RoamingProfileRoot, "BBL.json");
+        if (!File.Exists(catalogPath)) return true;
+        var entries = BambuJson.Parse(File.ReadAllText(catalogPath))?["filament_list"]?.AsArray()
+            ?? throw new InvalidDataException("Studio's catalog is not ready. Recovery will retry later.");
+        foreach (var entry in manifest.CatalogEntries)
+            if (!entries.Any(n => string.Equals(n?["name"]?.GetValue<string>(), entry.Name, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(n?["sub_path"]?.GetValue<string>().Replace('\\', '/'), entry.RelativePath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase))) return true;
+        foreach (var file in manifest.Files.Where(f => f.Kind == "catalog"))
+        {
+            var path = ResolveDestination(Path.Combine(_paths.RoamingProfileRoot, "BBL"), file.RelativePath);
+            if (!File.Exists(path) || !Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))
+                .Equals(file.Sha256, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
     public LibraryRestoreResult Restore(string backupPath)
     {
         EnsureStudioClosed("restoring the library");

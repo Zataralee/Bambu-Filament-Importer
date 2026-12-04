@@ -30,7 +30,7 @@ public partial class WorkspaceWindow : Window
     private CurrentFilamentEntry? _editing;
     private LibraryProduct? _chosenProduct;
     private string _editHash = "";
-    private bool _busy, _ready, _suppress;
+    private bool _busy, _ready, _suppress, _loadedOnce;
     private bool _checkingUpdates;
     private UpdateRelease? _availableAppUpdate;
     private LibraryUpdateNotice? _libraryNotice;
@@ -52,12 +52,14 @@ public partial class WorkspaceWindow : Window
         AdvancedPrinters.ItemsSource = _printers;
         SettingsGrid.ItemsSource = _settingsView;
         DarkCheck.IsChecked = ThemeService.IsDark;
+        LoadMonitorSettings();
         Loaded += async (_, _) =>
         {
-            if (!InitializeOnLoad) return;
+            if (!InitializeOnLoad || _loadedOnce) return;
+            _loadedOnce = true;
             await RunAsync("Preparing workspace…", async () => await Task.Run(_workspace.Initialize));
             // Offer recovery before trying to read a catalog that an update may have damaged.
-            if (!_workspace.IsPreview) await CheckStudioRecoveryAsync(false);
+            if (!_workspace.IsPreview && !MonitorEnabled) await CheckStudioRecoveryAsync(false);
             await RunAsync("Loading your filament library…", async () =>
             {
                 await ReloadAsync();
@@ -66,7 +68,8 @@ public partial class WorkspaceWindow : Window
             });
             if (StartupUpdateChecksEnabled && !_workspace.IsPreview) await CheckUpdatesAsync(false);
         };
-        Closing += (_, e) => { if (_busy) { e.Cancel = true; return; } if (!CanLeaveEditor()) e.Cancel = true; };
+        Closing += (_, e) => { if (_busy) { e.Cancel = true; return; } if (!CanLeaveEditor()) { e.Cancel = true; return; }
+            if (Application.Current is App app && app.ShouldHideToTray) { e.Cancel = true; Hide(); } };
         Closed += (_, _) => _monitor.Dispose();
         _monitor.StateChanged += running => Dispatcher.BeginInvoke(async () =>
         {
@@ -76,7 +79,7 @@ public partial class WorkspaceWindow : Window
             if (!running && !_busy && _ready && !_settings.Any(s => s.IsModified))
             {
                 await RunAsync("Refreshing Studio records…", ReloadAsync);
-                if (!_workspace.IsPreview) await CheckStudioRecoveryAsync(false);
+                if (!_workspace.IsPreview && !MonitorEnabled) await CheckStudioRecoveryAsync(false);
             }
         });
         _monitor.Start(BambuProcess.IsStudioRunning());
@@ -229,7 +232,7 @@ public partial class WorkspaceWindow : Window
     private void Dark_Click(object sender, RoutedEventArgs e)
     {
         ThemeService.Apply(DarkCheck.IsChecked == true);
-        if (!_workspace.IsPreview) AppSettingsStore.Save(new ImporterSettings { DarkMode = ThemeService.IsDark });
+        if (!_workspace.IsPreview) AppSettingsStore.Update(settings => settings.DarkMode = ThemeService.IsDark);
     }
     private async void OpenPackage_Click(object sender, RoutedEventArgs e)
     {
@@ -434,11 +437,12 @@ public partial class WorkspaceWindow : Window
     private async void StudioRecovery_Click(object sender, RoutedEventArgs e) => await CheckStudioRecoveryAsync(true);
     private async Task CheckStudioRecoveryAsync(bool manual)
     {
+        if (MonitorEnabled) { if (manual && Application.Current is App app) await app.CheckMonitorNowAsync(); return; }
         if (_workspace.IsPreview) return;
         await RunAsync("Checking Studio update recovery…", async () =>
         {
             var service = new StudioRecoveryService(_workspace);
-            var offer = await Task.Run(service.Check);
+            var offer = await Task.Run(() => service.Check());
             if (offer is not null)
             {
                 StudioRecoveryText.Text = $"Studio changed from {offer.Saved.StudioVersion} to {offer.CurrentVersion}. Your backup from {offer.Saved.CreatedUtc.ToLocalTime():g} is kept until you restore it.";

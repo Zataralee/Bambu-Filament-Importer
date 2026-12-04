@@ -147,6 +147,15 @@
    <TabItem Header="Maintenance" Padding="20,10">
     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,18,0,0">
      <TextBlock Text="Keep your library ready" Style="{StaticResource Heading}"/><TextBlock Text="Check coverage, download packages, and recover from backups." Style="{StaticResource Muted}" Margin="0,0,0,18"/>
+     <Border Style="{StaticResource Panel}" Margin="0,0,0,16"><StackPanel>
+      <TextBlock Text="Background library protection" FontSize="18" FontWeight="SemiBold"/>
+      <TextBlock Text="Automatically restore saved imported system profiles after a Studio update or a system-library change. Recovery waits until Studio is closed and its files have settled." Style="{StaticResource Muted}" Margin="0,8,0,12"/>
+      <CheckBox x:Name="BackgroundMonitorCheck" Content="Monitor and restore in the background" Click="MonitorSetting_Click" Margin="0,0,0,10"/>
+      <CheckBox x:Name="MonitorStartupCheck" Content="Start the monitor when I sign in to Windows" Click="MonitorSetting_Click" Margin="0,0,0,10"/>
+      <TextBlock Text="Off by default. When enabled, closing BFI keeps its icon beside the clock. Use the tray menu to pause, reopen BFI, or exit. Pause before making intentional edits outside BFI; changes made in BFI update the protected backup automatically. Custom presets and new Bambu defaults are kept." Style="{StaticResource Muted}" FontSize="12"/>
+      <TextBlock x:Name="BackgroundMonitorStatus" Text="Background monitoring is off." TextWrapping="Wrap" Margin="0,10"/>
+      <Button x:Name="MonitorCheckNowButton" Content="Check now" Click="MonitorCheckNow_Click" HorizontalAlignment="Left"/>
+     </StackPanel></Border>
      <Border Style="{StaticResource Panel}" Margin="0,0,0,16"><StackPanel><TextBlock Text="Bambu Studio update recovery" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="StudioRecoveryText" Text="BFI keeps imported system profiles and filament configuration for recovery after a Studio update." Style="{StaticResource Muted}" Margin="0,8,0,12"/><Button Content="Check Studio update recovery…" Click="StudioRecovery_Click" HorizontalAlignment="Left"/></StackPanel></Border>
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource Panel}"><StackPanel><TextBlock Text="Library health &amp; recovery" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="HealthText" Text="Run a check to validate the active catalog and AMS IDs." Style="{StaticResource Muted}" Margin="0,9,0,15"/><WrapPanel><Button Content="Check library" Click="Audit_Click"/></WrapPanel><TextBlock Text="Checks do not modify your library. Editing and repairs are under My Library → Advanced library tools." Style="{StaticResource Muted}" FontSize="12" Margin="0,9,0,0"/></StackPanel></Border>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.3 - 2026-12-03
+
+- Added optional background library protection under Maintenance, disabled by default, with a BFI notification-area icon.
+- Added separate opt-in Windows sign-in startup, tray pause/resume, check now, reopen BFI, and exit controls. Opening BFI again activates the existing instance.
+- Detects Studio version changes, modified or deleted saved system profiles, and missing catalog registrations. Waits for Studio to close and 30 seconds of stable files before automatically restoring saved imports.
+- Preserves new native profiles and custom presets; deliberate BFI edits and deletions refresh the recovery point. Recovery shares the workspace operation lock and waits for unsaved edits.
+- Retains recovery archives, validates backup hashes, and backs off after errors. Theme changes preserve monitor preferences.
+- Added isolated recovery, opt-in settings, tray-menu, operation-lock, and light/dark layout regression checks.
+
 ## 0.6.2 - 2026-11-18
 
 - Restored direct deletion for filaments, types, and brands in both libraries, without first selecting a printer profile. Individual-profile deletion sits beside the profile selector.

@@ -47,6 +47,51 @@ internal static class ToolLayoutTests
         Save(window, Path.Combine(folder, dark ? "import-tools-dark.png" : "import-tools-light.png"));
         Invoke("HideImportTools_Click");
         Check(((FrameworkElement)window.FindName("BrowsePanel")).IsVisible && !((FrameworkElement)window.FindName("AdvancedImportPanel")).IsVisible, "back returns to the compact filament browser");
+        tabs.SelectedIndex = 2; window.UpdateLayout();
+        Check(((CheckBox)window.FindName("BackgroundMonitorCheck")).IsChecked != true
+            && ((CheckBox)window.FindName("MonitorStartupCheck")).IsChecked != true,
+            "background protection and Windows startup remain opt-in in Maintenance");
+        Check(((Button)window.FindName("MonitorCheckNowButton")).IsVisible, "background protection controls are in the current Maintenance page");
+        using (var tray = new MonitorTrayController(window, () => { }, () => { }))
+        {
+            var icon = (System.Windows.Forms.NotifyIcon)typeof(MonitorTrayController).GetField("_icon", flags)!.GetValue(tray)!;
+            Check(icon.Visible && icon.Icon is not null && icon.ContextMenuStrip!.Items.Count == 5, "tray icon uses the BFI icon and exposes open, pause, check, and exit");
+            ((System.Windows.Forms.ToolStripMenuItem)icon.ContextMenuStrip.Items[1]).PerformClick();
+            Check(((TextBlock)window.FindName("BackgroundMonitorStatus")).Text.Contains("paused"), "tray pause updates the Maintenance status");
+            ((System.Windows.Forms.ToolStripMenuItem)icon.ContextMenuStrip.Items[1]).PerformClick();
+            Check(((TextBlock)window.FindName("BackgroundMonitorStatus")).Text.Contains("resumed"), "tray resume updates the Maintenance status");
+            var app = (BambuFilamentImporter.App)Application.Current;
+            typeof(BambuFilamentImporter.App).GetField("_tray", flags)!.SetValue(app, tray);
+            typeof(BambuFilamentImporter.App).GetField("_workspaceWindow", flags)!.SetValue(app, window);
+            try
+            {
+                var count = app.Windows.Count;
+                window.Close();
+                Check(!window.IsVisible && app.Windows.Count == count, "closing BFI with monitoring enabled hides the existing window");
+                typeof(BambuFilamentImporter.App).GetMethod("OpenWorkspace", flags)!.Invoke(app, null);
+                Check(window.IsVisible && app.Windows.Count == count, "reopening from the tray reuses the same workspace");
+            }
+            finally
+            {
+                typeof(BambuFilamentImporter.App).GetField("_tray", flags)!.SetValue(app, null);
+                typeof(BambuFilamentImporter.App).GetField("_workspaceWindow", flags)!.SetValue(app, null);
+            }
+
+        }
+        window.SetMonitorStatus("Background monitoring is off.");
+        typeof(WorkspaceWindow).GetField("_busy", flags)!.SetValue(window, true);
+        var guarded = window.RunMonitorCheckAsync(new BackgroundLibraryMonitor(workspace) { Enabled = true }).GetAwaiter().GetResult();
+        Check(guarded!.Message.Contains("Waiting for your BFI"), "workspace operation prevents concurrent background recovery");
+        typeof(WorkspaceWindow).GetField("_busy", flags)!.SetValue(window, false);
+        var settings = (System.Collections.ObjectModel.ObservableCollection<ProfileSettingEntry>)typeof(WorkspaceWindow).GetField("_settings", flags)!.GetValue(window)!;
+        var edit = new ProfileSettingEntry { OriginalValue = "200", Value = "210" };
+        settings.Add(edit);
+        guarded = window.RunMonitorCheckAsync(new BackgroundLibraryMonitor(workspace) { Enabled = true }).GetAwaiter().GetResult();
+        Check(guarded!.Message.Contains("Waiting for your BFI"), "unsaved profile edits defer background recovery");
+        settings.Remove(edit);
+
+        Save(window, Path.Combine(folder, dark ? "monitor-dark.png" : "monitor-light.png"));
+        tabs.SelectedIndex = 0; window.UpdateLayout();
         void Invoke(string method) => typeof(WorkspaceWindow).GetMethod(method, flags)!.Invoke(window, [window, new RoutedEventArgs()]);
     }
     private static void Save(Window window, string path)

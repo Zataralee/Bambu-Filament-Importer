@@ -6,6 +6,8 @@ namespace BambuFilamentImporter.Services;
 public sealed class ImporterSettings
 {
     public bool DarkMode { get; set; }
+    public bool BackgroundMonitorEnabled { get; set; }
+    public bool MonitorStartWithWindows { get; set; }
 }
 
 public static class AppSettingsStore
@@ -28,6 +30,13 @@ public static class AppSettingsStore
         {
             return new ImporterSettings();
         }
+    }
+
+    public static void Update(Action<ImporterSettings> update)
+    {
+        var settings = Load();
+        update(settings);
+        Save(settings);
     }
 
     public static void Save(ImporterSettings settings)

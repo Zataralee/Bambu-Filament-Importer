@@ -83,6 +83,7 @@ internal static class Program
    Check(File.Exists(user.ProfilePath),"backup restoration");
    CustomLibraryTests.Run(workspace, [overture,sunlu], printer);
    StudioRecoveryTests.Run(workspace);
+   BackgroundMonitorTests.Run(workspace);
    LibraryToolsTests.Run(workspace, repo);
    BambuCatalogIntegrity.ValidateProfileRoot(paths.RoamingProfileRoot);
    Check(liveBefore==WorkspaceContext.Fingerprint(new BambuPaths()),"live library unchanged throughout write tests");
@@ -102,7 +103,7 @@ internal static class Program
  static void Throws<T>(Action action,string name)where T:Exception{try{action();}catch(T){Check(true,name);return;}throw new Exception("FAIL "+name);}
  static void Render(string repo,WorkspaceContext workspace)
  {
-  var app=new BambuFilamentImporter.App { ShutdownMode = ShutdownMode.OnExplicitShutdown };app.InitializeComponent();
+  var app=new BambuFilamentImporter.App { LaunchWorkspaceOnStartup = false, ShutdownMode = ShutdownMode.OnExplicitShutdown };app.InitializeComponent();
   var folder=Path.Combine(repo,"Tests","artifacts","preview");Directory.CreateDirectory(folder);
   foreach(var dark in new[]{false,true})
   {

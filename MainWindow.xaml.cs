@@ -538,7 +538,7 @@ public partial class MainWindow : Window
     {
         var enabled = DarkModeCheck.IsChecked == true;
         ThemeService.Apply(enabled);
-        AppSettingsStore.Save(new ImporterSettings { DarkMode = enabled });
+        AppSettingsStore.Update(settings => settings.DarkMode = enabled);
         RefreshBambuStatus();
     }
 
