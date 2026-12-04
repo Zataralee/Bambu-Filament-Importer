@@ -12,6 +12,7 @@ internal static class ToolLayoutTests
 {
     public static void Run(WorkspaceWindow window, WorkspaceContext workspace, string repo, string folder, bool dark)
     {
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(window.Dispatcher));
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         typeof(WorkspaceWindow).GetField("_ready", flags)!.SetValue(window, true);
         var current = new BambuLibraryScanner(workspace.Paths).LoadCurrentFilaments();
@@ -37,7 +38,47 @@ internal static class ToolLayoutTests
         ((ComboBox)window.FindName("AdvancedProfilePicker")).SelectedIndex = 0; window.UpdateLayout();
         Check(((Button)window.FindName("RenameProfileButton")).IsEnabled && ((Button)window.FindName("AdvancedRemoveProfileButton")).IsEnabled,
             "advanced library profile selection enables rename and delete in place");
+        var attributePicker = (ComboBox)window.FindName("FilamentAttributePicker");
+        attributePicker.SelectedItem = attributePicker.Items.Cast<FilamentEditChoice>().First(c => c.Profile.ProductName.Contains("SUNLU High Speed Matte PETG") && c.Profile.StorageKind == FilamentStorageKind.SystemCatalog);
+        ((TextBox)window.FindName("FilamentAttributeSearch")).Text = "nozzle temperature"; window.UpdateLayout();
+        var attributes = (DataGrid)window.FindName("FilamentAttributesGrid");
+        Check(attributes.Items.Count > 0 && attributes.Columns[0].ActualWidth >= 350 && Application.Current.Windows.Count == before,
+            "filament attributes are searchable and readable inside the existing advanced library page");
+        var values = (System.Collections.ObjectModel.ObservableCollection<ProfileSettingEntry>)typeof(WorkspaceWindow).GetField("_filamentAttributes", flags)!.GetValue(window)!;
+        var value = values.First(s => s.Key == "nozzle_temperature_range_low"); value.Value = dark ? "247" : "246";
+        Check(((Button)window.FindName("SaveFilamentAttributesButton")).IsEnabled && !((Button)window.FindName("InstallFilamentAttributesButton")).IsEnabled,
+            "unsaved filament attributes enable Save to BFI and prevent installation");
+        var guardedAttributes = window.RunMonitorCheckAsync(new BackgroundLibraryMonitor(workspace) { Enabled = true }).GetAwaiter().GetResult();
+        Check(guardedAttributes!.Message.Contains("Waiting for your BFI"), "background recovery waits for unsaved whole-filament attributes");
+        var fingerprintBeforeSave = WorkspaceContext.Fingerprint(workspace.Paths);
+        Invoke("SaveFilamentAttributes_Click");
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while ((bool)typeof(WorkspaceWindow).GetField("_busy", flags)!.GetValue(window)!)
+        {
+            if (DateTime.UtcNow > deadline) throw new Exception("Timed out saving filament attributes");
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Thread.Sleep(10);
+        }
+        Check(WorkspaceContext.Fingerprint(workspace.Paths) == fingerprintBeforeSave
+            && ((FrameworkElement)window.FindName("FilamentAttributeReview")).Visibility == Visibility.Visible
+            && ((Button)window.FindName("InstallFilamentAttributesButton")).IsEnabled,
+            "Save to BFI backs up edits and presents an explicit install step without changing Studio");
+        Check(((TextBlock)window.FindName("AdvancedSelectionText")).Text.Contains("SUNLU"), "attribute selection keeps other advanced tools on the same filament");
+        window.UpdateLayout();
         Save(window, Path.Combine(folder, dark ? "library-tools-dark.png" : "library-tools-light.png"));
+        Directory.CreateDirectory(workspace.LibraryFolder);
+        Invoke("InstallFilamentAttributes_Click");
+        deadline = DateTime.UtcNow.AddSeconds(15);
+        while ((bool)typeof(WorkspaceWindow).GetField("_busy", flags)!.GetValue(window)!)
+        {
+            if (DateTime.UtcNow > deadline) throw new Exception("Timed out installing filament attributes");
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Thread.Sleep(10);
+        }
+        var savedProfile = current.First(p => p.ProductName.Contains("SUNLU High Speed Matte PETG") && p.StorageKind == FilamentStorageKind.SystemCatalog);
+        Check(!new FilamentCustomizationStore(workspace).Read(savedProfile).Pending && Application.Current.Windows.Count == before,
+            "explicit install completes and refreshes the current workspace without opening a new window");
+
         Invoke("HideLibraryTools_Click");
         var package = PackageReader.Load(Path.Combine(repo,"packages","manufacturers","Overture.bflib"));
         typeof(WorkspaceWindow).GetMethod("LoadAdvancedPackage", flags)!.Invoke(window, [package]);
@@ -56,9 +97,9 @@ internal static class ToolLayoutTests
         {
             var icon = (System.Windows.Forms.NotifyIcon)typeof(MonitorTrayController).GetField("_icon", flags)!.GetValue(tray)!;
             Check(icon.Visible && icon.Icon is not null && icon.ContextMenuStrip!.Items.Count == 5, "tray icon uses the BFI icon and exposes open, pause, check, and exit");
-            ((System.Windows.Forms.ToolStripMenuItem)icon.ContextMenuStrip.Items[1]).PerformClick();
+            ((System.Windows.Forms.ToolStripMenuItem)icon.ContextMenuStrip!.Items[1]).PerformClick();
             Check(((TextBlock)window.FindName("BackgroundMonitorStatus")).Text.Contains("paused"), "tray pause updates the Maintenance status");
-            ((System.Windows.Forms.ToolStripMenuItem)icon.ContextMenuStrip.Items[1]).PerformClick();
+            ((System.Windows.Forms.ToolStripMenuItem)icon.ContextMenuStrip!.Items[1]).PerformClick();
             Check(((TextBlock)window.FindName("BackgroundMonitorStatus")).Text.Contains("resumed"), "tray resume updates the Maintenance status");
             var app = (BambuFilamentImporter.App)Application.Current;
             typeof(BambuFilamentImporter.App).GetField("_tray", flags)!.SetValue(app, tray);

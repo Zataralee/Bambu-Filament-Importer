@@ -76,7 +76,7 @@ public partial class WorkspaceWindow : Window
             _plan = null;
             if (ReviewPanel.Visibility == Visibility.Visible) StatusText.Text = "Studio state changed. Go back and review again before installing.";
             UpdateControls();
-            if (!running && !_busy && _ready && !_settings.Any(s => s.IsModified))
+            if (!running && !_busy && _ready && !_settings.Any(s => s.IsModified) && !HasUnsavedFilamentAttributes)
             {
                 await RunAsync("Refreshing Studio records…", ReloadAsync);
                 if (!_workspace.IsPreview && !MonitorEnabled) await CheckStudioRecoveryAsync(false);
@@ -167,6 +167,7 @@ public partial class WorkspaceWindow : Window
         finally { _suppress = false; }
         _ready = true;
         RefreshProductTree(); RefreshLibraryTree();
+        if (AdvancedLibraryPanel.Visibility == Visibility.Visible && !HasUnsavedFilamentAttributes) PopulateFilamentEditor();
         UpdateControls();
     }
     private void Log(string message)
@@ -263,7 +264,7 @@ public partial class WorkspaceWindow : Window
             _plan = await Task.Run(() => ImportSelectionPlan.Create(_workspace.Paths, products, printers, useCustom));
             ReviewGrid.ItemsSource = _plan.Changes;
             ReviewSummary.Text = $"{products.Count} filament{(products.Count == 1 ? "" : "s")} · {_plan.Changes.Count} profile changes · {string.Join(", ", printers.Select(p => p.DisplayName))}\n" +
-                (useCustom ? "Custom Library only. Saved separately from Bambu's system catalog." : "Bambu System Library. Grouped by brand in Studio, with a recovery backup in BFI.");
+                (useCustom ? "Custom Library only. Saved separately from Bambu's system catalog." : "Bambu System Library. Grouped by brand in Studio, with a recovery backup in BFI.") + "\nPreviously installed BFI filament edits are retained on imported profiles.";
             BrowsePanel.Visibility = SuccessPanel.Visibility = Visibility.Collapsed;
             ReviewPanel.Visibility = Visibility.Visible;
             Log(_plan.HasChanges ? "Review is ready. Nothing has been installed yet." : "Everything selected is already available for these printers and destinations.");
@@ -288,8 +289,12 @@ public partial class WorkspaceWindow : Window
     private void ViewLibrary_Click(object sender, RoutedEventArgs e) => Navigation.SelectedIndex = 1;
     private bool CanLeaveEditor()
     {
-        if (_suppress || !_settings.Any(s => s.IsModified)) return true;
-        return MessageBox.Show(this, "Discard the unsaved settings on this profile?", "Unsaved changes", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        if (_suppress) return true;
+        if (!DiscardFilamentAttributeChanges()) return false;
+        if (!_settings.Any(s => s.IsModified)) return true;
+        if (MessageBox.Show(this, "Discard the unsaved settings on this profile?", "Unsaved changes", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
+        foreach (var setting in _settings) setting.Value = setting.OriginalValue;
+        return true;
     }
     private void Navigation_Changed(object sender, SelectionChangedEventArgs e)
     {

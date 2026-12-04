@@ -35,6 +35,7 @@ public sealed class ImportSelectionPlan
             foreach (var plan in Plans.Where(p => p.HasChanges))
             {
                 var result = installer.Install(plan.Package, plan.Destination, false);
+                new FilamentCustomizationStore(workspace).ApplyInstalled(plan.Package.Manifest.Profiles.Where(p => p.IsSelected).Select(p => p.Name), plan.Destination);
                 combined.WrittenFiles.AddRange(result.WrittenFiles);
                 combined.UserPresetEntriesWritten.AddRange(result.UserPresetEntriesWritten);
                 combined.ProjectPresetEntriesAdded.AddRange(result.ProjectPresetEntriesAdded);

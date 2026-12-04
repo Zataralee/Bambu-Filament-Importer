@@ -1,6 +1,6 @@
 # Bambu Filament Importer
 
-**Version 0.6.3 | By Zataralee**
+**Version 0.6.4 | By Zataralee**
 
 <p align="center"><img src="BFI%20Icon.png" width="240" alt="Bambu Filament Importer by Zataralee"></p>
 
@@ -41,6 +41,18 @@ BFI's online catalog currently provides 17 independently downloadable manufactur
 | HATCHBOX | 8 |
 
 Official source references and catalog policy are documented in [catalogs/README.md](catalogs/README.md). Product families are represented once; color variants are not separate presets.
+
+## Persistent filament attributes
+
+Open **My Library → Advanced library tools → Filament attributes · all printers**. Choose an installed filament and search its attributes, for example **Minimum nozzle temperature** and **Maximum nozzle temperature**. Values that differ between printer profiles are identified in the table; only attributes you change are shared across profiles.
+
+1. **Save to BFI** saves a separate revision in BFI and automatically backs up both the previous and new revisions. It does not change Studio, and can be used while Studio is open.
+2. Review the saved values and affected profile names in the same page. Close Studio and choose **Install into Bambu Studio**, or choose **Later** to keep the saved edits without installing them.
+3. Installation creates a full Studio library backup, applies the saved attributes to all profiles for that filament in the chosen library, and refreshes system-profile recovery. Unrelated printer-specific settings are kept.
+
+Installed BFI attributes follow future printer imports and are retained when advanced imports replace manufacturer profiles. System-profile recovery restores the installed tuning after a Studio update. A newer saved draft is kept separate until explicitly installed. System and custom library edits are scoped separately. Ordinary per-printer edits remain available in the main My Library editor.
+
+**Open saved revisions** opens the automatic BFI revision backups. These records are stored outside Studio and outside downloaded manufacturer packages, so application and library updates do not replace them. Unsaved attribute edits pause background recovery; invalid temperature ranges and stale installation reviews are rejected.
 
 ## Optional background protection
 

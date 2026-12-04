@@ -85,9 +85,11 @@ internal static class Program
    StudioRecoveryTests.Run(workspace);
    BackgroundMonitorTests.Run(workspace);
    LibraryToolsTests.Run(workspace, repo);
+   FilamentCustomizationTests.Run(workspace, sunlu);
    BambuCatalogIntegrity.ValidateProfileRoot(paths.RoamingProfileRoot);
    Check(liveBefore==WorkspaceContext.Fingerprint(new BambuPaths()),"live library unchanged throughout write tests");
    Render(repo,workspace);
+   Check(liveBefore==WorkspaceContext.Fingerprint(new BambuPaths()),"live library unchanged after save/install UI tests");
    Console.WriteLine("All workspace checks passed.");
    return 0;
   }

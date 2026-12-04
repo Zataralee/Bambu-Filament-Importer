@@ -42,7 +42,7 @@ public partial class WorkspaceWindow
     { if (Application.Current is App app) await app.CheckMonitorNowAsync(); }
     public async Task<MonitorResult?> RunMonitorCheckAsync(BackgroundLibraryMonitor monitor)
     {
-        if (_busy || _checkingUpdates || _settings.Any(s => s.IsModified))
+        if (_busy || _checkingUpdates || _settings.Any(s => s.IsModified) || HasUnsavedFilamentAttributes)
             return new("Waiting for your BFI operation or unsaved edits to finish.");
         _busy = true;
         Navigation.IsEnabled = false;

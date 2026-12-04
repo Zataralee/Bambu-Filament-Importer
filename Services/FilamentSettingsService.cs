@@ -248,7 +248,9 @@ public sealed class FilamentSettingsService
         return (value.ToJsonString(), "json", false);
     }
 
-    private static JsonNode? ParseValue(ProfileSettingEntry setting)
+    public static bool CanCustomize(string key) => !ProtectedKeys.Contains(key) && key is not "filament_vendor" and not "filament_type";
+
+    public static JsonNode? ParseValue(ProfileSettingEntry setting)
     {
         return setting.ValueFormat switch
         {

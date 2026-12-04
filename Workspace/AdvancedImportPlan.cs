@@ -41,7 +41,10 @@ public sealed class AdvancedImportPlan
     public InstallResult Apply(WorkspaceContext workspace)
     {
         Validate(workspace);
-        return LibraryTransaction.Run(workspace, "advanced-import", () => new BambuInstaller(workspace.Paths,
-            () => workspace.IsLive && BambuProcess.IsStudioRunning()).Install(Package, Destination, false));
+        return LibraryTransaction.Run(workspace, "advanced-import", () => {
+            var result = new BambuInstaller(workspace.Paths, () => workspace.IsLive && BambuProcess.IsStudioRunning()).Install(Package, Destination, false);
+            new FilamentCustomizationStore(workspace).ApplyInstalled(Package.Manifest.Profiles.Where(p => p.IsSelected).Select(p => p.Name), Destination);
+            return result;
+        });
     }
 }

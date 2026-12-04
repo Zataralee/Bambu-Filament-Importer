@@ -28,6 +28,8 @@ public partial class WorkspaceWindow
         RenameBrandButton.IsEnabled = AdvancedDeleteButton.IsEnabled = DeleteSelectionButton.IsEnabled;
         DeleteInstalledCopiesButton.IsEnabled = canWrite && _workspace.IsLive && FilamentTree.DeletionProfiles(LibraryTree.SelectedItem as FilamentTreeNode)
             .Any(p => p.AdditionalCopies.Any(c => c.ProfileRoot.Equals(_workspace.Paths.ProgramProfileRoot, StringComparison.OrdinalIgnoreCase)));
+        SaveFilamentAttributesButton.IsEnabled = !_busy && HasUnsavedFilamentAttributes;
+        InstallFilamentAttributesButton.IsEnabled = canWrite && _filamentEditProfile is not null && !HasUnsavedFilamentAttributes && FilamentAttributeReview.Visibility == Visibility.Visible;
         RepairAmsButton.IsEnabled = canWrite;
         RepairAmsAdminButton.IsEnabled = canWrite && _workspace.IsLive;
     }
@@ -45,6 +47,7 @@ public partial class WorkspaceWindow
         if (!CanLeaveEditor()) return;
         LibraryMainPanel.Visibility = LibraryHeadingPanel.Visibility = Visibility.Collapsed;
         AdvancedLibraryPanel.Visibility = Visibility.Visible;
+        PopulateFilamentEditor();
         var node = LibraryTree.SelectedItem as FilamentTreeNode;
         AdvancedSelectionText.Text = node is null ? "Select a filament, type, or brand in My Library to rename or delete it. Library repairs are available below." : "Selected: " + node.Name + " · " + DeleteSelectionHint.Text;
         AdvancedProfileName.Text = _editing?.Name ?? "";
@@ -53,7 +56,7 @@ public partial class WorkspaceWindow
         UpdateControls();
     }
     private void HideLibraryTools_Click(object sender, RoutedEventArgs e)
-    { AdvancedLibraryPanel.Visibility = Visibility.Collapsed; LibraryMainPanel.Visibility = LibraryHeadingPanel.Visibility = Visibility.Visible; }
+    { if (!DiscardFilamentAttributeChanges()) return; AdvancedLibraryPanel.Visibility = Visibility.Collapsed; LibraryMainPanel.Visibility = LibraryHeadingPanel.Visibility = Visibility.Visible; }
     private async void RefreshLibrary_Click(object sender, RoutedEventArgs e)
     { if (CanLeaveEditor()) await RunAsync("Refreshing library…", ReloadAsync); }
     private void SelectAllPrinters_Click(object sender, RoutedEventArgs e) => SetAllPrinters(true);
@@ -193,7 +196,7 @@ public partial class WorkspaceWindow
             var package = _advancedPackage; var printers = SelectedPrinters(); var destination = AdvancedImportDestination;
             _advancedPlan = await Task.Run(() => AdvancedImportPlan.Create(_workspace.Paths, package, printers, destination));
             AdvancedReviewGrid.ItemsSource = _advancedPlan.Changes;
-            AdvancedReviewSummary.Text = $"{_advancedPlan.Changes.Count} profile changes · {((ComboBoxItem)AdvancedDestination.SelectedItem).Content}";
+            AdvancedReviewSummary.Text = $"{_advancedPlan.Changes.Count} profile changes · {((ComboBoxItem)AdvancedDestination.SelectedItem).Content}\nPreviously installed BFI filament edits are retained on imported profiles.";
             AdvancedImportReview.Visibility = Visibility.Visible;
         });
     }
@@ -210,8 +213,8 @@ public partial class WorkspaceWindow
         await RunAsync("Preparing administrator import…", async () =>
         {
             plan.Validate(_workspace);
-            if (MessageBox.Show(this, "Install the reviewed profiles and mirror them into Program Files? Windows will request administrator approval. Matching files can be replaced; backups are retained.", "Mirror installed catalog", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-            await Task.Run(() => { _workspace.CreateBackup("mirror-import"); PackageElevationService.Install(plan.Package, plan.Destination); new StudioRecoveryService(_workspace).Capture(explicitChange: true, importedNames: plan.Package.Manifest.Profiles.Where(p => p.IsSelected).Select(p => p.Name)); });
+            if (MessageBox.Show(this, "Install the reviewed profiles and mirror them into Program Files? Previously installed BFI filament edits will be retained. Windows will request administrator approval. Matching files can be replaced; backups are retained.", "Mirror installed catalog", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            await Task.Run(() => { _workspace.CreateBackup("mirror-import"); PackageElevationService.Install(new FilamentCustomizationStore(_workspace).WithInstalledEdits(plan.Package, plan.Destination), plan.Destination); new StudioRecoveryService(_workspace).Capture(explicitChange: true, importedNames: plan.Package.Manifest.Profiles.Where(p => p.IsSelected).Select(p => p.Name)); });
             InvalidateAdvancedPlan(); await ReloadAsync(); Log("Reviewed profiles installed and mirrored into Program Files.");
         });
     }

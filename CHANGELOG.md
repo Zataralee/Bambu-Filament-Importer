@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.4 - 2026-12-04
+
+- Added a searchable installed-filament attribute editor inside My Library → Advanced library tools, using the current compact workspace and light/dark themes.
+- Save to BFI persists filament-wide edits and automatically backs up old and new revisions without changing Studio. An inline review offers Install into Bambu Studio or Later.
+- Installs edited attributes across all printer profiles and the shared base for the selected filament and library, preserving unrelated printer-specific settings. Installation creates a complete Studio safety backup and refreshes system recovery.
+- Previously installed edits follow newly imported printers and survive manufacturer replacement, administrator mirror imports, and Studio update recovery. Pending drafts remain separate from installed tuning.
+- Added temperature-range validation, stale-revision checks, current-value variation labels, synchronized advanced-tool selection, and an unsaved-edit guard for the background monitor.
+
 ## 0.6.3 - 2026-12-03
 
 - Added optional background library protection under Maintenance, disabled by default, with a BFI notification-area icon.
